@@ -1,0 +1,6 @@
+[12:10:26] STOP Redis
+[12:10:27] create task while Redis is DOWN -> HTTP 201 in 0.01s
+[12:10:28] notification persisted: id=47054c2f-aa53-4cc2-a863-7912812b8f6f delivered_at=not delivered
+[12:10:28] START Redis
+[12:11:26] after recovery: attempts|delivered = 1|t  (waited 58s total)
+RESULT: PASS

@@ -1,0 +1,8 @@
+# Drill: database latency (lock contention), 2026-12-09
+Method: hold an ACCESS EXCLUSIVE lock on tasks for 5s in another session (simulates a blocked DB) and observe the API.
+Before:  tasks list: HTTP 200 in 0.006174s
+During:  tasks list: HTTP 200 in 4.038630s
+During:  /health: HTTP 200 in 0.001128s | /ready: HTTP 200 in 0.001886s
+After:   tasks list: HTTP 200 in 0.006834s
+
+Finding: requests queue behind the lock and then succeed (pool statement_timeout is 10s; anything longer fails with a safe 500 carrying a request id). /health and /ready stay green because they do not touch tasks, so slow-DB detection must come from the latency/error alerts in infra/alerts.yml, not from readiness.

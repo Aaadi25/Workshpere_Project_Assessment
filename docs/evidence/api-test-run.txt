@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/claude/worksphere/api
+
+
+ Test Files  5 passed (5)
+      Tests  43 passed (43)
+   Start at  10:41:21
+   Duration  21.94s (tests 93%, import 6%, transform 1%)
+

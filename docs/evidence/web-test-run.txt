@@ -1,0 +1,10 @@
+# web evidence (2026-12-09)
+tsc: clean
+ Test Files  2 passed (2)
+      Tests  26 passed (26)
+  ✓  1 [chromium] › e2e/flows.spec.ts:27:1 › unauthenticated users are redirected to login (511ms)
+  ✓  2 [chromium] › e2e/flows.spec.ts:32:1 › login form validates before submit (431ms)
+  ✓  3 [chromium] › e2e/flows.spec.ts:38:1 › owner: signup → project → task → role-aware navigation (1.6s)
+  ✓  4 [chromium] › e2e/flows.spec.ts:48:1 › two sessions editing one task: second save gets a conflict dialog, nothing is lost (3.1s)
+  4 passed (6.5s)
+2 vulnerabilities (1 moderate, 1 high)

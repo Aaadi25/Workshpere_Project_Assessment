@@ -1,0 +1,94 @@
+# EXPLAIN (ANALYZE) evidence — A03 indexing (2026-12-09)
+# Data: synthetic, 200000 tasks across 5 orgs / 100 projects, PostgreSQL 16, local sandbox. Timings are indicative, not production numbers.
+
+## 1. Task list for one project filtered by status (tasks_project_status_idx)
+                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=25 loops=1)
+   Buffers: shared hit=28
+   ->  Index Scan using tasks_project_status_idx on tasks (actual rows=25 loops=1)
+         Index Cond: ((org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid) AND (project_id = '11d7634c-6198-47c1-b8c8-9ce4ee6e1ca5'::uuid) AND (status = 'in_progress'::task_status))
+         Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=266
+ Planning Time: 0.623 ms
+ Execution Time: 0.164 ms
+(9 rows)
+
+## 1b. Same query WITHOUT the index (index dropped inside a rolled-back transaction)
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=25 loops=1)
+   Buffers: shared hit=1707
+   ->  Sort (actual rows=25 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 31kB
+         Buffers: shared hit=1707
+         ->  Bitmap Heap Scan on tasks (actual rows=400 loops=1)
+               Recheck Cond: ((org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid) AND (status <> ALL ('{done,cancelled}'::task_status[])))
+               Filter: ((project_id = '11d7634c-6198-47c1-b8c8-9ce4ee6e1ca5'::uuid) AND (status = 'in_progress'::task_status))
+               Rows Removed by Filter: 23600
+               Heap Blocks: exact=1667
+               Buffers: shared hit=1704
+               ->  Bitmap Index Scan on tasks_due_open_idx (actual rows=24000 loops=1)
+                     Index Cond: (org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid)
+                     Buffers: shared hit=37
+ Planning:
+   Buffers: shared hit=230
+ Planning Time: 0.545 ms
+ Execution Time: 7.307 ms
+(19 rows)
+
+## 2. Overdue open tasks in an org (partial index tasks_due_open_idx)
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=50 loops=1)
+   Buffers: shared hit=6
+   ->  Index Scan using tasks_due_open_idx on tasks (actual rows=50 loops=1)
+         Index Cond: ((org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid) AND (due_date < CURRENT_DATE))
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=221
+ Planning Time: 0.977 ms
+ Execution Time: 0.120 ms
+(9 rows)
+
+## 2b. WITHOUT the index
+                                                QUERY PLAN                                                 
+-----------------------------------------------------------------------------------------------------------
+ Limit (actual rows=50 loops=1)
+   Buffers: shared hit=2831
+   ->  Sort (actual rows=50 loops=1)
+         Sort Key: due_date
+         Sort Method: top-N heapsort  Memory: 28kB
+         Buffers: shared hit=2831
+         ->  Bitmap Heap Scan on tasks (actual rows=12120 loops=1)
+               Recheck Cond: (org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid)
+               Filter: ((status <> ALL ('{done,cancelled}'::task_status[])) AND (due_date < CURRENT_DATE))
+               Rows Removed by Filter: 27880
+               Heap Blocks: exact=2786
+               Buffers: shared hit=2828
+               ->  Bitmap Index Scan on tasks_project_status_idx (actual rows=40000 loops=1)
+                     Index Cond: (org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid)
+                     Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=191
+ Planning Time: 0.791 ms
+ Execution Time: 23.402 ms
+(19 rows)
+
+## 3. Tasks assigned to a user (tasks_assignee_idx)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=50 loops=1)
+   Buffers: shared hit=9
+   ->  Seq Scan on tasks (actual rows=50 loops=1)
+         Filter: ((status <> 'done'::task_status) AND (org_id = '75def3a0-f79c-4b3a-94f7-6f5a1e612ffc'::uuid) AND (assignee_id = '54b79203-1756-45d5-b3eb-aec57065b590'::uuid))
+         Rows Removed by Filter: 360
+         Buffers: shared hit=9
+ Planning:
+   Buffers: shared hit=189
+ Planning Time: 0.523 ms
+ Execution Time: 0.084 ms
+(10 rows)
+

@@ -1,0 +1,3 @@
+rows=1,000,000 file=68MB  time=6.7s (148,508 rows/s)
+peak RSS=17MB  (generator process baseline before processing: 16MB)
+correctness: done 332363==332363 overdue 374165==374165 skipped=0

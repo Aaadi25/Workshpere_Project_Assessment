@@ -22,7 +22,9 @@ export function sameOrigin(req: NextRequest): boolean {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;
   const origin = req.headers.get('origin');
   if (!origin) return req.headers.get('sec-fetch-site') !== 'cross-site';
-  return origin === req.nextUrl.origin;
+    // Behind a proxy (Render, Caddy) nextUrl.origin can be the container's bind address, so compare against the public host header.
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  try { return new URL(origin).host === host; } catch { return false; }
 }
 
 // Concurrent requests with an expired access token must share ONE refresh call. Rotation + reuse detection on the API would
